@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Banach Fixed-Point Theorem — Iterating cos(x)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+–bg: #0b0d12;
+–bg-soft: #11151c;
+–ink: #ece5d0;
+–ink-dim: #8a8473;
+–ink-faint: #4a4636;
+–curve: #d9a441;       /* amber for cos */
+–diag: #6c6553;        /* subtle gray for y=x */
+–web: #4cc9c0;         /* cyan for iteration */
+–web-glow: rgba(76, 201, 192, 0.35);
+–fixed: #f0c060;       /* warm gold for fixed pt */
+–rule: #1f2530;
+}
+
+html, body {
+background: var(–bg);
+color: var(–ink);
+font-family: ‘Cormorant Garamond’, Georgia, serif;
+min-height: 100vh;
+overflow-x: hidden;
+}
+
+body::before {
+content: ‘’;
+position: fixed; inset: 0;
+background:
+radial-gradient(ellipse at top, rgba(217, 164, 65, 0.04), transparent 60%),
+radial-gradient(ellipse at bottom, rgba(76, 201, 192, 0.03), transparent 70%);
+pointer-events: none; z-index: 0;
+}
+
+.wrap {
+position: relative; z-index: 1;
+max-width: 880px; margin: 0 auto;
+padding: 2.5rem 1.25rem 3rem;
+}
+
+header {
+text-align: center;
+margin-bottom: 1.75rem;
+border-bottom: 1px solid var(–rule);
+padding-bottom: 1.5rem;
+}
+
+h1 {
+font-weight: 500;
+font-size: clamp(1.7rem, 4.5vw, 2.4rem);
+letter-spacing: 0.02em;
+font-style: italic;
+}
+
+h1 .ornament {
+color: var(–curve);
+font-style: normal;
+margin: 0 0.4em;
+opacity: 0.7;
+}
+
+.subtitle {
+margin-top: 0.5rem;
+color: var(–ink-dim);
+font-size: 1.05rem;
+font-weight: 400;
+letter-spacing: 0.02em;
+}
+
+.subtitle code {
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 0.85em;
+color: var(–curve);
+}
+
+.plot-frame {
+position: relative;
+background: var(–bg-soft);
+border: 1px solid var(–rule);
+border-radius: 2px;
+padding: 0;
+margin-bottom: 1.25rem;
+overflow: hidden;
+}
+
+canvas {
+display: block;
+width: 100%;
+height: auto;
+cursor: crosshair;
+}
+
+.readout {
+display: grid;
+grid-template-columns: repeat(3, 1fr);
+border: 1px solid var(–rule);
+background: var(–bg-soft);
+margin-bottom: 1.25rem;
+}
+
+.readout .cell {
+padding: 0.85rem 1rem;
+border-right: 1px solid var(–rule);
+}
+.readout .cell:last-child { border-right: none; }
+
+.readout .label {
+font-size: 0.7rem;
+text-transform: uppercase;
+letter-spacing: 0.18em;
+color: var(–ink-dim);
+margin-bottom: 0.3rem;
+}
+
+.readout .value {
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 1.1rem;
+color: var(–ink);
+}
+
+.readout .value.web { color: var(–web); }
+.readout .value.gold { color: var(–fixed); }
+
+.controls {
+display: flex;
+flex-wrap: wrap;
+gap: 0.6rem;
+align-items: center;
+padding: 1rem;
+background: var(–bg-soft);
+border: 1px solid var(–rule);
+}
+
+button {
+background: transparent;
+color: var(–ink);
+border: 1px solid var(–ink-faint);
+padding: 0.55rem 1.1rem;
+font-family: ‘Cormorant Garamond’, serif;
+font-size: 1rem;
+font-style: italic;
+letter-spacing: 0.03em;
+cursor: pointer;
+transition: all 180ms ease;
+}
+
+button:hover {
+border-color: var(–curve);
+color: var(–curve);
+}
+
+button:active { transform: translateY(1px); }
+
+button.primary {
+border-color: var(–web);
+color: var(–web);
+}
+button.primary:hover {
+background: rgba(76, 201, 192, 0.08);
+}
+
+.slider-block {
+flex: 1 1 100%;
+display: flex;
+align-items: center;
+gap: 0.85rem;
+margin-top: 0.4rem;
+}
+
+.slider-block label {
+font-style: italic;
+color: var(–ink-dim);
+font-size: 1rem;
+white-space: nowrap;
+}
+
+input[type=“range”] {
+flex: 1;
+accent-color: var(–curve);
+height: 4px;
+}
+
+.x0-value {
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 0.95rem;
+color: var(–curve);
+min-width: 4.5rem;
+text-align: right;
+}
+
+.footnote {
+margin-top: 1.5rem;
+font-size: 0.95rem;
+color: var(–ink-dim);
+font-style: italic;
+text-align: center;
+line-height: 1.5;
+}
+
+.footnote code {
+font-family: ‘JetBrains Mono’, monospace;
+font-style: normal;
+color: var(–curve);
+font-size: 0.85em;
+}
+
+@media (max-width: 520px) {
+.readout { grid-template-columns: 1fr; }
+.readout .cell { border-right: none; border-bottom: 1px solid var(–rule); }
+.readout .cell:last-child { border-bottom: none; }
+}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Banach Fixed-Point Theorem</h1>
+    <p class="subtitle">
+      Iterating <code>x ← cos(x)</code> converges to a single point — drag the seed to see it
+    </p>
+  </header>
+
+  <div class="plot-frame">
+    <canvas id="plot" width="1600" height="1000"></canvas>
+  </div>
+
+  <div class="readout">
+    <div class="cell">
+      <div class="label">iteration n</div>
+      <div class="value" id="n-out">0</div>
+    </div>
+    <div class="cell">
+      <div class="label">current x<sub>n</sub></div>
+      <div class="value web" id="xn-out">—</div>
+    </div>
+    <div class="cell">
+      <div class="label">|x<sub>n</sub> − L|</div>
+      <div class="value gold" id="err-out">—</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="primary" id="play-btn">▸ Play</button>
+    <button id="step-btn">Step</button>
+    <button id="reset-btn">Reset</button>
+    <div class="slider-block">
+      <label for="x0">seed x<sub>0</sub> =</label>
+      <input type="range" id="x0" min="-3" max="3" step="0.01" value="2.5">
+      <span class="x0-value" id="x0-out">2.50</span>
+    </div>
+  </div>
+
+  <p class="footnote">
+    The fixed point <code>L ≈ 0.7390851332…</code> satisfies cos(L) = L.<br>
+    On any neighborhood of L, |d/dx cos(x)| = |sin(x)| &lt; sin(1) ≈ 0.841, so each step contracts distances geometrically.
+  </p>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('plot');
+  const ctx = canvas.getContext('2d');
+
+  // logical drawing size (high DPI)
+  const W = 1600, H = 1000;
+
+  // plot window in math coordinates
+  const xMin = -1.2, xMax = 3.2;
+  const yMin = -1.25, yMax = 1.25;
+
+  // margins in pixels (within W x H)
+  const ML = 90, MR = 40, MT = 40, MB = 90;
+  const PW = W - ML - MR;
+  const PH = H - MT - MB;
+
+  const L_FIXED = 0.7390851332151607;
+
+  // map math -> pixel
+  const sx = x => ML + ((x - xMin) / (xMax - xMin)) * PW;
+  const sy = y => MT + (1 - (y - yMin) / (yMax - yMin)) * PH;
+
+  // state
+  let x0 = 2.5;
+  let xCurrent = x0;
+  let n = 0;
+  let segments = [];   // completed L-pieces: {type:'V'|'H', x1,y1,x2,y2, age}
+  let pending = null;  // currently animating segment
+  let animProgress = 0; // 0..1
+  let playing = false;
+  let lastTime = 0;
+  const SEG_DURATION = 380; // ms per segment
+
+  function resize() {
+    // canvas is fixed at 1600x1000 internally; CSS scales it to container
+  }
+
+  // ---------- drawing ----------
+  function drawBackground() {
+    ctx.fillStyle = '#11151c';
+    ctx.fillRect(0, 0, W, H);
+
+    // subtle grid
+    ctx.strokeStyle = '#1a2028';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let xt = Math.ceil(xMin); xt <= Math.floor(xMax); xt++) {
+      const px = sx(xt);
+      ctx.moveTo(px, MT); ctx.lineTo(px, MT + PH);
+    }
+    for (let yt = -1; yt <= 1; yt += 0.5) {
+      const py = sy(yt);
+      ctx.moveTo(ML, py); ctx.lineTo(ML + PW, py);
+    }
+    ctx.stroke();
+
+    // axes
+    ctx.strokeStyle = '#2a3240';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    // x-axis (y=0)
+    ctx.moveTo(ML, sy(0)); ctx.lineTo(ML + PW, sy(0));
+    // y-axis (x=0)
+    ctx.moveTo(sx(0), MT); ctx.lineTo(sx(0), MT + PH);
+    ctx.stroke();
+
+    // tick labels
+    ctx.fillStyle = '#5a6373';
+    ctx.font = "400 22px 'JetBrains Mono', monospace";
+    ctx.textAlign = 'center';
+    for (let xt = Math.ceil(xMin); xt <= Math.floor(xMax); xt++) {
+      if (xt === 0) continue;
+      ctx.fillText(xt.toString(), sx(xt), sy(0) + 32);
+    }
+    ctx.textAlign = 'right';
+    for (let yt = -1; yt <= 1; yt += 0.5) {
+      if (yt === 0) continue;
+      ctx.fillText(yt.toFixed(1), sx(0) - 12, sy(yt) + 8);
+    }
+
+    // axis end labels
+    ctx.fillStyle = '#8a8473';
+    ctx.font = "italic 28px 'Cormorant Garamond', serif";
+    ctx.textAlign = 'left';
+    ctx.fillText('x', ML + PW + 14, sy(0) + 10);
+    ctx.textAlign = 'center';
+    ctx.fillText('y', sx(0), MT - 14);
+  }
+
+  function drawCurves() {
+    // y = x  (diagonal)
+    ctx.strokeStyle = '#6c6553';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    const dx1 = Math.max(xMin, yMin);
+    const dx2 = Math.min(xMax, yMax);
+    ctx.moveTo(sx(dx1), sy(dx1));
+    ctx.lineTo(sx(dx2), sy(dx2));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // y = cos(x)
+    ctx.strokeStyle = '#d9a441';
+    ctx.lineWidth = 3.5;
+    ctx.shadowColor = 'rgba(217, 164, 65, 0.25)';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    const N = 400;
+    for (let i = 0; i <= N; i++) {
+      const x = xMin + (i / N) * (xMax - xMin);
+      const y = Math.cos(x);
+      if (i === 0) ctx.moveTo(sx(x), sy(y));
+      else ctx.lineTo(sx(x), sy(y));
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // labels for curves
+    ctx.font = "italic 30px 'Cormorant Garamond', serif";
+    ctx.fillStyle = '#d9a441';
+    ctx.textAlign = 'left';
+    ctx.fillText('y = cos x', sx(2.3), sy(Math.cos(2.3)) - 22);
+
+    ctx.fillStyle = '#8a8473';
+    ctx.fillText('y = x', sx(-0.9), sy(-0.9) - 12);
+  }
+
+  function drawFixedPoint() {
+    const px = sx(L_FIXED), py = sy(L_FIXED);
+    // pulsing aura
+    const t = (Date.now() / 800) % 1;
+    const pulseR = 14 + 6 * Math.sin(t * Math.PI * 2);
+
+    ctx.fillStyle = 'rgba(240, 192, 96, 0.12)';
+    ctx.beginPath();
+    ctx.arc(px, py, pulseR + 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f0c060';
+    ctx.beginPath();
+    ctx.arc(px, py, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#f0c060';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(px, py, 14, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.font = "italic 26px 'Cormorant Garamond', serif";
+    ctx.fillStyle = '#f0c060';
+    ctx.textAlign = 'left';
+    ctx.fillText('L', px + 22, py - 14);
+    ctx.font = "400 18px 'JetBrains Mono', monospace";
+    ctx.fillStyle = '#a89a6a';
+    ctx.fillText('≈ 0.7391', px + 22, py + 12);
+  }
+
+  function drawWeb() {
+    // completed segments
+    ctx.lineWidth = 2.5;
+    for (const s of segments) {
+      const alpha = Math.max(0.25, 1 - s.age * 0.02);
+      ctx.strokeStyle = `rgba(76, 201, 192, ${alpha})`;
+      ctx.shadowColor = 'rgba(76, 201, 192, 0.5)';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.moveTo(sx(s.x1), sy(s.y1));
+      ctx.lineTo(sx(s.x2), sy(s.y2));
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+
+    // pending (animating) segment
+    if (pending) {
+      const p = pending;
+      const px1 = sx(p.x1), py1 = sy(p.y1);
+      const px2 = sx(p.x2), py2 = sy(p.y2);
+      const cx = px1 + (px2 - px1) * animProgress;
+      const cy = py1 + (py2 - py1) * animProgress;
+
+      ctx.strokeStyle = '#7ee8e0';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = 'rgba(126, 232, 224, 0.8)';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.moveTo(px1, py1);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // leading dot
+      ctx.fillStyle = '#aef2eb';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // current position dot
+      const px = sx(xCurrent), py = sy(xCurrent);
+      ctx.fillStyle = '#7ee8e0';
+      ctx.shadowColor = 'rgba(76, 201, 192, 0.7)';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // starting seed marker
+    const sxv = sx(x0), syv = sy(0);
+    ctx.strokeStyle = '#d9a441';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(sxv, syv - 8);
+    ctx.lineTo(sxv, syv + 8);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = "italic 22px 'Cormorant Garamond', serif";
+    ctx.fillStyle = '#d9a441';
+    ctx.textAlign = 'center';
+    ctx.fillText('x₀', sxv, syv + 36);
+  }
+
+  function render() {
+    drawBackground();
+    drawCurves();
+    drawFixedPoint();
+    drawWeb();
+  }
+
+  // ---------- iteration logic ----------
+  function reset() {
+    xCurrent = x0;
+    n = 0;
+    segments = [];
+    pending = null;
+    animProgress = 0;
+    updateReadout();
+    render();
+  }
+
+  function startNextStep() {
+    // each "step" is two segments: vertical (to curve) then horizontal (to diagonal)
+    // we treat them as one logical step incrementing n by 1.
+    if (n === 0 && segments.length === 0) {
+      // very first move: from (x0, 0) up to (x0, cos(x0))
+      pending = {
+        type: 'V',
+        x1: xCurrent, y1: 0,
+        x2: xCurrent, y2: Math.cos(xCurrent),
+        phase: 'initial-up'
+      };
+    } else {
+      // we are sitting at (xCurrent, xCurrent) on the diagonal (after a horizontal)
+      // next: vertical to (xCurrent, cos(xCurrent))
+      pending = {
+        type: 'V',
+        x1: xCurrent, y1: xCurrent,
+        x2: xCurrent, y2: Math.cos(xCurrent),
+        phase: 'up'
+      };
+    }
+    animProgress = 0;
+  }
+
+  function completePending() {
+    if (!pending) return;
+    // age previous segments
+    for (const s of segments) s.age++;
+    segments.push({ ...pending, age: 0 });
+
+    if (pending.phase === 'initial-up' || pending.phase === 'up') {
+      // next: horizontal from (xCurrent, cos(xCurrent)) to (cos(xCurrent), cos(xCurrent))
+      const y = Math.cos(xCurrent);
+      pending = {
+        type: 'H',
+        x1: xCurrent, y1: y,
+        x2: y, y2: y,
+        phase: 'across'
+      };
+      animProgress = 0;
+    } else if (pending.phase === 'across') {
+      // we've completed one full iteration step
+      xCurrent = pending.x2;
+      n++;
+      pending = null;
+      animProgress = 0;
+      updateReadout();
+    }
+  }
+
+  function updateReadout() {
+    document.getElementById('n-out').textContent = n;
+    document.getElementById('xn-out').textContent = xCurrent.toFixed(7);
+    const err = Math.abs(xCurrent - L_FIXED);
+    document.getElementById('err-out').textContent =
+      err < 1e-10 ? '< 1e-10' : err.toExponential(3);
+  }
+
+  // ---------- animation loop ----------
+  function loop(t) {
+    if (lastTime === 0) lastTime = t;
+    const dt = t - lastTime;
+    lastTime = t;
+
+    if (playing) {
+      if (!pending) {
+        // start next step automatically
+        if (n < 60) startNextStep();
+        else playing = false;
+      }
+      if (pending) {
+        animProgress += dt / SEG_DURATION;
+        if (animProgress >= 1) {
+          animProgress = 1;
+          completePending();
+        }
+      }
+    } else if (pending) {
+      // single-step mode: still finish in-flight segment
+      animProgress += dt / SEG_DURATION;
+      if (animProgress >= 1) {
+        animProgress = 1;
+        completePending();
+      }
+    }
+
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- controls ----------
+  document.getElementById('play-btn').addEventListener('click', (e) => {
+    playing = !playing;
+    e.target.textContent = playing ? '❚❚ Pause' : '▸ Play';
+  });
+
+  document.getElementById('step-btn').addEventListener('click', () => {
+    if (playing) {
+      playing = false;
+      document.getElementById('play-btn').textContent = '▸ Play';
+    }
+    if (!pending) startNextStep();
+  });
+
+  document.getElementById('reset-btn').addEventListener('click', () => {
+    playing = false;
+    document.getElementById('play-btn').textContent = '▸ Play';
+    reset();
+  });
+
+  const slider = document.getElementById('x0');
+  const x0Out = document.getElementById('x0-out');
+  slider.addEventListener('input', () => {
+    x0 = parseFloat(slider.value);
+    x0Out.textContent = x0.toFixed(2);
+    playing = false;
+    document.getElementById('play-btn').textContent = '▸ Play';
+    reset();
+  });
+
+  // click on canvas to set seed
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const cx = (e.clientX - rect.left) * (W / rect.width);
+    const xMath = xMin + ((cx - ML) / PW) * (xMax - xMin);
+    if (xMath >= -3 && xMath <= 3) {
+      x0 = xMath;
+      slider.value = x0;
+      x0Out.textContent = x0.toFixed(2);
+      playing = false;
+      document.getElementById('play-btn').textContent = '▸ Play';
+      reset();
+    }
+  });
+
+  // initialize
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+
+</body>
+</html>
